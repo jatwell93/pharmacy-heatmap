@@ -71,24 +71,24 @@ describe("CoordinateEditor", () => {
   it("uses one native named radio group with current-order coordinate labels", async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByText("Dispensary: 3 committed vertices"));
-    const group = screen.getByRole("group", { name: "Dispensary boundary vertices" });
+    await user.click(screen.getByText("Dispensary: 3 points"));
+    const group = screen.getByRole("group", { name: "Dispensary boundary points" });
     const radios = within(group).getAllByRole("radio");
     expect(radios).toHaveLength(3);
     expect(radios.every((radio) => radio.name === "vertices-d1")).toBe(true);
-    expect(screen.getByRole("radio", { name: "Vertex 1: (10, 20)" })).toBeChecked();
-    await user.click(screen.getByRole("radio", { name: "Vertex 2: (30, 40)" }));
-    expect(screen.getByRole("radio", { name: "Vertex 2: (30, 40)" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Point 1: (10, 20)" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Point 2: (30, 40)" }));
+    expect(screen.getByRole("radio", { name: "Point 2: (30, 40)" })).toBeChecked();
   });
 
   it("keeps radio selection independent from field focus and commits valid paired edits once", async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByText("Dispensary: 3 committed vertices"));
-    const firstRow = screen.getByRole("radio", { name: "Vertex 1: (10, 20)" }).closest("li");
+    await user.click(screen.getByText("Dispensary: 3 points"));
+    const firstRow = screen.getByRole("radio", { name: "Point 1: (10, 20)" }).closest("li");
     const [x, y] = within(firstRow).getAllByRole("textbox");
     await user.click(x);
-    expect(screen.getByRole("radio", { name: "Vertex 1: (10, 20)" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Point 1: (10, 20)" })).toBeChecked();
     await user.clear(x);
     await user.type(x, "11");
     await user.clear(y);
@@ -101,8 +101,8 @@ describe("CoordinateEditor", () => {
   it("preserves committed geometry and reports decimal or out-of-bounds edits", async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByText("Dispensary: 3 committed vertices"));
-    const firstRow = screen.getByRole("radio", { name: "Vertex 1: (10, 20)" }).closest("li");
+    await user.click(screen.getByText("Dispensary: 3 points"));
+    const firstRow = screen.getByRole("radio", { name: "Point 1: (10, 20)" }).closest("li");
     const [x] = within(firstRow).getAllByRole("textbox");
     await user.clear(x);
     await user.type(x, "10.5");
@@ -114,14 +114,14 @@ describe("CoordinateEditor", () => {
   it("inserts after a stable anchor, focuses X, and selects the new row", async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByText("Dispensary: 3 committed vertices"));
+    await user.click(screen.getByText("Dispensary: 3 points"));
     await user.click(screen.getByRole("button", { name: "Insert after" }));
-    const group = screen.getByRole("group", { name: "Insert after vertex 1" });
+    const group = screen.getByRole("group", { name: "Insert after point 1" });
     const [x, y] = within(group).getAllByRole("textbox");
     expect(x).toHaveFocus();
     await user.type(x, "15");
     await user.type(y, "25");
-    await user.click(within(group).getByRole("button", { name: "Confirm insertion" }));
+    await user.click(within(group).getByRole("button", { name: "Insert point" }));
     const state = readState();
     expect(state.departments[0].vertices[1]).toMatchObject({ x: 15, y: 25 });
     expect(state.selectedVertexByDepartment.d1).toBe(state.departments[0].vertices[1].id);
@@ -130,9 +130,9 @@ describe("CoordinateEditor", () => {
   it("keeps a draft attached to its stable anchor when that anchor is reordered", async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByText("Dispensary: 3 committed vertices"));
+    await user.click(screen.getByText("Dispensary: 3 points"));
     await user.click(screen.getByRole("button", { name: "Insert after" }));
-    const group = screen.getByRole("group", { name: "Insert after vertex 1" });
+    const group = screen.getByRole("group", { name: "Insert after point 1" });
     await user.type(within(group).getAllByRole("textbox")[0], "15");
     await user.type(within(group).getAllByRole("textbox")[1], "25");
 
@@ -140,9 +140,9 @@ describe("CoordinateEditor", () => {
     expect(moveDown).toBeEnabled();
     await user.click(moveDown);
     expect(readState().draftsByDepartment.d1.anchorId).toBe("v1");
-    expect(screen.getByRole("group", { name: "Insert after vertex 2" })).toBeVisible();
+    expect(screen.getByRole("group", { name: "Insert after point 2" })).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "Confirm insertion" }));
+    await user.click(screen.getByRole("button", { name: "Insert point" }));
     expect(readState().departments[0].vertices.map((vertex) => vertex.id)).toEqual([
       "v2",
       "v1",
@@ -154,7 +154,7 @@ describe("CoordinateEditor", () => {
   it("disables and explains Undo while a draft is open without consuming history", async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByText("Dispensary: 3 committed vertices"));
+    await user.click(screen.getByText("Dispensary: 3 points"));
     await user.click(screen.getByRole("button", { name: "Move down" }));
     expect(readState().historyByDepartment.d1).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "Insert after" }));
@@ -169,15 +169,15 @@ describe("CoordinateEditor", () => {
   it("confirms anchor deletion inline and restores its complete draft with Undo", async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByText("Dispensary: 3 committed vertices"));
+    await user.click(screen.getByText("Dispensary: 3 points"));
     await user.click(screen.getByRole("button", { name: "Insert after" }));
-    const group = screen.getByRole("group", { name: "Insert after vertex 1" });
+    const group = screen.getByRole("group", { name: "Insert after point 1" });
     await user.type(within(group).getAllByRole("textbox")[0], "12");
     await user.click(screen.getByRole("button", { name: "Delete" }));
-    const confirmation = screen.getByRole("group", { name: "Delete draft anchor" });
+    const confirmation = screen.getByRole("group", { name: "Delete point with draft" });
     expect(confirmation).toBeVisible();
     expect(within(confirmation).getByRole("button", { name: "Undo" })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Delete vertex and draft" }));
+    await user.click(screen.getByRole("button", { name: "Delete point and draft" }));
     expect(readState().departments[0].vertices.map((vertex) => vertex.id)).not.toContain("v1");
     await user.click(screen.getByRole("button", { name: "Undo" }));
     expect(readState().departments[0].vertices.map((vertex) => vertex.id)).toContain("v1");
@@ -187,35 +187,35 @@ describe("CoordinateEditor", () => {
   it("clears an anchor-deletion confirmation when the active department changes", async () => {
     const user = userEvent.setup();
     render(<Harness multiple />);
-    await user.click(screen.getByText("Dispensary: 3 committed vertices"));
+    await user.click(screen.getByText("Dispensary: 3 points"));
     await user.click(screen.getByRole("button", { name: "Insert after" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
-    expect(screen.getByRole("group", { name: "Delete draft anchor" })).toBeVisible();
+    expect(screen.getByRole("group", { name: "Delete point with draft" })).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Show Front Shop" }));
-    expect(screen.queryByRole("group", { name: "Delete draft anchor" })).not.toBeInTheDocument();
-    expect(screen.getByText("Front Shop: 2 committed vertices")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Delete point with draft" })).not.toBeInTheDocument();
+    expect(screen.getByText("Front Shop: 2 points")).toBeInTheDocument();
     expect(readState().departments.find((item) => item.id === "d2").vertices).toHaveLength(2);
   });
 
   it("resolves anchor deletion before opening the finish decision", async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByText("Dispensary: 3 committed vertices"));
+    await user.click(screen.getByText("Dispensary: 3 points"));
     await user.click(screen.getByRole("button", { name: "Insert after" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
-    expect(screen.getByRole("group", { name: "Delete draft anchor" })).toBeVisible();
+    expect(screen.getByRole("group", { name: "Delete point with draft" })).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Open finish decision" }));
-    expect(screen.queryByRole("group", { name: "Delete draft anchor" })).not.toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Finish area with unfinished insertion" })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Delete point with draft" })).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Finish area with draft point" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
   });
 
   it("opens and minimally reveals a canvas-selected row without moving focus", () => {
     const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
     render(<Harness revealVertexId="v2" />);
-    expect(screen.getByText("Dispensary: 3 committed vertices").closest("details")).toHaveAttribute("open");
+    expect(screen.getByText("Dispensary: 3 points").closest("details")).toHaveAttribute("open");
     expect(scroll).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
     expect(document.body).toHaveFocus();
     scroll.mockRestore();

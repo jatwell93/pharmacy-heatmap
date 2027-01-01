@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { validatePixelInput } from "../mapping/geometry.js";
+import { countOf } from "../mapping/text.js";
 
 function VertexRow({ vertex, index, departmentId, selected, dispatch, width, height, rowRef }) {
   const [x, setX] = useState(String(vertex.x));
@@ -35,7 +36,7 @@ function VertexRow({ vertex, index, departmentId, selected, dispatch, width, hei
           checked={selected}
           onChange={() => dispatch({ type: "SELECT_VERTEX", departmentId, vertexId: vertex.id })}
         />
-        <span>Vertex {index + 1}: ({vertex.x}, {vertex.y})</span>
+        <span>Point {index + 1}: ({vertex.x}, {vertex.y})</span>
       </label>
       <div className="coordinate-fields">
         <label>
@@ -71,7 +72,7 @@ function VertexRow({ vertex, index, departmentId, selected, dispatch, width, hei
 function VertexList({ department, selectedId, dispatch, width, height, rowRefs }) {
   return (
     <fieldset className="coordinate-group">
-      <legend className="sr-only">{department.name} boundary vertices</legend>
+      <legend className="sr-only">{department.name} boundary points</legend>
       <ol className="coordinate-list">
         {department.vertices.map((vertex, index) => (
           <VertexRow
@@ -96,15 +97,15 @@ function VertexList({ department, selectedId, dispatch, width, height, rowRefs }
 
 function DeleteAnchorDecision({ helpId, onCancel, onConfirm }) {
   return (
-    <div className="inline-decision" role="group" aria-label="Delete draft anchor">
-      <p>This vertex anchors the unfinished insertion. Delete both the vertex and its draft?</p>
+    <div className="inline-decision" role="group" aria-label="Delete point with draft">
+      <p>Your draft point is set to go after this one. Delete both the point and the draft?</p>
       <div className="button-row">
         <button type="button" className="button secondary" onClick={onCancel}>Cancel deletion</button>
         <button
           type="button"
           className="button danger"
           onClick={onConfirm}
-        >Delete vertex and draft</button>
+        >Delete point and draft</button>
         <button
           type="button"
           className="button secondary"
@@ -118,7 +119,7 @@ function DeleteAnchorDecision({ helpId, onCancel, onConfirm }) {
 
 function VertexToolbar({ department, selectedId, selectedIndex, transient, finishDecision, canUndo, helpId, dispatch, onInsert, onDelete }) {
   return (
-    <div className="editor-toolbar" role="toolbar" aria-label={`${department.name} selected vertex actions`}>
+    <div className="editor-toolbar" role="toolbar" aria-label={`${department.name} selected point actions`}>
       <button type="button" className="button secondary" disabled={selectedIndex < 0 || transient} onClick={onInsert}>Insert after</button>
       <button
         type="button"
@@ -154,8 +155,8 @@ function InsertionForm({ department, draft, width, height, xRef, onChange, onIns
   };
 
   return (
-    <div className="insertion-form" role="group" aria-label={`Insert after vertex ${department.vertices.findIndex((vertex) => vertex.id === draft.anchorId) + 1}`}>
-      <h3>Insert after selected vertex</h3>
+    <div className="insertion-form" role="group" aria-label={`Insert after point ${department.vertices.findIndex((vertex) => vertex.id === draft.anchorId) + 1}`}>
+      <h3>Insert after selected point</h3>
       <div className="coordinate-fields">
         <label>
           <span>X</span>
@@ -183,7 +184,7 @@ function InsertionForm({ department, draft, width, height, xRef, onChange, onIns
         <p className="field-error" role="alert">{!draftX.valid ? `X: ${draftX.error}` : `Y: ${draftY.error}`}</p>
       )}
       <div className="button-row">
-        <button type="button" className="button primary" onClick={confirmInsert}>Confirm insertion</button>
+        <button type="button" className="button primary" onClick={confirmInsert}>Insert point</button>
         <button type="button" className="button secondary" onClick={onCancel}>Cancel</button>
       </div>
     </div>
@@ -192,8 +193,8 @@ function InsertionForm({ department, draft, width, height, xRef, onChange, onIns
 
 function FinishDecision({ onReturn, onKeep, onDiscard, onDismiss }) {
   return (
-    <div className="inline-decision" role="group" aria-label="Finish area with unfinished insertion">
-      <p>An insertion draft is still open. Choose what happens to it before leaving mapping.</p>
+    <div className="inline-decision" role="group" aria-label="Finish area with draft point">
+      <p>You have a draft point that isn't inserted yet. Choose what happens to it before you finish.</p>
       <div className="button-row">
         <button type="button" className="button secondary" onClick={onReturn}>Return to draft</button>
         <button type="button" className="button primary" onClick={onKeep}>Finish and keep draft</button>
@@ -209,7 +210,7 @@ function EditorHeading({ width, height, warning }) {
     <div className="editor-heading">
       <div>
         <h2 id="coordinate-editor-title">Boundary coordinates</h2>
-        <p>{width} × {height} intrinsic pixels</p>
+        <p>Floor plan: {width} × {height} pixels</p>
       </div>
       {warning && <p className="geometry-warning" role="status">{warning}</p>}
     </div>
@@ -220,7 +221,7 @@ function EmptyEditor() {
   return (
     <section className="coordinate-editor empty-editor" aria-labelledby="coordinate-editor-title">
       <h2 id="coordinate-editor-title">Boundary coordinates</h2>
-      <p>Select or create a profit center to edit its whole-pixel boundary.</p>
+      <p>Select or add a profit centre to edit its points.</p>
     </section>
   );
 }
@@ -316,9 +317,9 @@ export default function CoordinateEditor({
       <EditorHeading width={imageWidth} height={imageHeight} warning={state.warningByDepartment[department.id]} />
 
       <details ref={detailsRef}>
-        <summary>{department.name}: {department.vertices.length} committed {department.vertices.length === 1 ? "vertex" : "vertices"}</summary>
+        <summary>{department.name}: {countOf(department.vertices.length, "point")}</summary>
         {department.vertices.length === 0 ? (
-          <p className="editor-empty">Add points on the floor plan. Each committed point will appear here.</p>
+          <p className="editor-empty">Add points on the floor plan. Each one will appear here.</p>
         ) : (
           <VertexList department={department} selectedId={selectedId} dispatch={dispatch} width={imageWidth} height={imageHeight} rowRefs={rowRefs} />
         )}

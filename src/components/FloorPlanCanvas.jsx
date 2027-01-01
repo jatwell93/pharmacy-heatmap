@@ -180,7 +180,7 @@ export default function FloorPlanCanvas({
         <canvas
           ref={canvasRef}
           tabIndex="0"
-          aria-label={`${mode === "draw" ? "Draw" : "View"} floor plan. Use the coordinate editor for keyboard boundary editing.`}
+          aria-label={`${mode === "draw" ? "Draw" : "View"} floor plan. To edit points with the keyboard, use Boundary coordinates.`}
           className={`floor-canvas ${mode}`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}

@@ -21,7 +21,7 @@ Owners and managers reviewing store layout at a desk, on a desktop or laptop, wi
 
 ## Product Purpose
 
-Show which areas of the store floor earn the most. The user uploads a floor plan and a sales workbook, outlines each profit center on the plan, and reads sales intensity as a heatmap. Success: they can see their sales patterns across the floor and decide what to move before changing the floor plan.
+Show which areas of the store floor earn the most. The user uploads a floor plan and a sales workbook, outlines each profit centre on the plan, and reads sales intensity as a heatmap. Success: they can see their sales patterns across the floor and decide what to move before changing the floor plan.
 
 ## Positioning
 
@@ -31,7 +31,7 @@ It puts sales on the store's own floor plan, in the browser, without uploading p
 
 ## Operating Context
 
-- Flow: upload a PNG or JPEG floor plan, optionally an XLSX or XLS workbook (department in column A, sales in column C), add profit centers, draw or type boundaries, adjust the heatmap.
+- Flow: upload a PNG or JPEG floor plan, optionally an XLSX or XLS workbook (department in column A, sales in column C), add profit centres, draw or type boundaries, adjust the heatmap.
 - Integrations: none. Files are exported by the user from their own systems.
 - Connectivity: no backend. Fonts are self-hosted, so the app makes no outside requests.
 - Roles and accounts: none.
@@ -40,7 +40,7 @@ It puts sales on the store's own floor plan, in the browser, without uploading p
 
 - Tier: a free tool. There are no tiers or gating.
 - Data: plans, workbooks, coordinates and history stay in browser memory. Nothing is uploaded or saved, so a reload clears the work. No export.
-- Limits: one floor plan at a time, first worksheet only, undo capped at 20 changes per profit center, zoom 10% to 500%.
+- Limits: one floor plan at a time, first worksheet only, undo capped at 20 changes per profit centre, zoom 10% to 500%.
 - Offline: no offline support.
 
 ## Brand Commitments
