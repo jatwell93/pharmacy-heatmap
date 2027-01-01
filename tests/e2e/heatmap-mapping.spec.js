@@ -28,7 +28,7 @@ async function tapPoint(page, canvas, x, y, pointerId, touch) {
 test("fixture-driven whole-pixel mapping remains accessible and responsive", async ({ page }, testInfo) => {
   const touch = testInfo.project.name.includes("mobile");
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Heat-Map Dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Store Floor Heatmap" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add profit center" })).toBeDisabled();
 
   await page.getByLabel("Floor plan (PNG or JPEG)").setInputFiles(fixture("floor-plan-800x600.png"));

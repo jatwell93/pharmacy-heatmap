@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import * as XLSX from "xlsx";
 import * as d3 from "d3";
 import CoordinateEditor from "./components/CoordinateEditor.jsx";
+import logo from "../brand-identity/logo/pharmiq-logo-full.svg";
+import { canvasColors, canvasFont, HEAT_EXPONENT, heatColor, legendGradient } from "./theme.js";
 import {
   createEditorState,
   createStableId,
@@ -48,7 +50,7 @@ export default function PharmIQHeatMap() {
   const [showDepartmentPicker, setShowDepartmentPicker] = useState(false);
   const [newDepartmentName, setNewDepartmentName] = useState("");
   const [heatmapVisible, setHeatmapVisible] = useState(true);
-  const [blurRadius, setBlurRadius] = useState(50);
+  const [blurRadius, setBlurRadius] = useState(10);
   const [heatmapOpacity, setHeatmapOpacity] = useState(0.85);
   const [maxSales, setMaxSales] = useState(0);
   const [zoom, setZoom] = useState(1);
@@ -58,10 +60,16 @@ export default function PharmIQHeatMap() {
   const [selectionAnnouncement, setSelectionAnnouncement] = useState("");
   const [finishDecision, setFinishDecision] = useState(false);
   const [departmentDeleteId, setDepartmentDeleteId] = useState(null);
+  const [fontsReady, setFontsReady] = useState(false);
+  const [stageSize, setStageSize] = useState("");
+
+  // Canvas text does not repaint when a web font arrives, so redraw once it has.
+  useEffect(() => {
+    document.fonts?.load(`600 14px ${canvasFont}`).then(() => setFontsReady(true), () => {});
+  }, []);
 
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
-  const heatmapCanvasRef = useRef(document.createElement("canvas"));
   const pointerSessionRef = useRef(null);
   const imageRequestRef = useRef(0);
   const workbookRequestRef = useRef(0);
@@ -71,15 +79,6 @@ export default function PharmIQHeatMap() {
   const selectedVertexId = activeDepartment
     ? editorState.selectedVertexByDepartment[activeDepartment.id]
     : null;
-
-  const colorScale = useMemo(
-    () =>
-      d3
-        .scaleLinear()
-        .domain([0, maxSales / 2, maxSales || 1])
-        .range(["#F8FAFC", "#0F766E", "#D97706"]),
-    [maxSales],
-  );
 
   const handleImageUpload = async (event) => {
     const file = event.target.files?.[0];
@@ -195,7 +194,8 @@ export default function PharmIQHeatMap() {
   const generateHeatmap = useCallback(
     (width, height) => {
       if (!departments.length || !maxSales || !heatmapVisible) return null;
-      const heatmapCanvas = heatmapCanvasRef.current;
+      // A new canvas each time, so the draw effect sees that the heatmap changed.
+      const heatmapCanvas = document.createElement("canvas");
       heatmapCanvas.width = width;
       heatmapCanvas.height = height;
       const context = heatmapCanvas.getContext("2d");
@@ -213,7 +213,7 @@ export default function PharmIQHeatMap() {
         ) * 1.2;
         let intensity = department.sales / maxSales;
         if (!Number.isFinite(intensity)) intensity = 0.5;
-        intensity = Math.max(Math.pow(intensity, 0.3), 0.3);
+        intensity = Math.max(Math.pow(intensity, HEAT_EXPONENT), 0.3);
         const gradient = context.createRadialGradient(center.x, center.y, 0, center.x, center.y, radius);
         gradient.addColorStop(0, `rgba(255, 255, 255, ${intensity})`);
         gradient.addColorStop(0.7, `rgba(255, 255, 255, ${intensity * 0.8})`);
@@ -225,20 +225,20 @@ export default function PharmIQHeatMap() {
         context.fillStyle = gradient;
         context.fill();
       }
-      context.filter = `blur(${blurRadius * 1.5}px)`;
       const temporary = document.createElement("canvas");
       temporary.width = width;
       temporary.height = height;
       const temporaryContext = temporary.getContext("2d");
+      // The filter applies to what is drawn, so it belongs on the destination.
+      temporaryContext.filter = `blur(${blurRadius * 1.5}px)`;
       temporaryContext.drawImage(heatmapCanvas, 0, 0);
       context.clearRect(0, 0, width, height);
-      context.filter = "none";
       const blurred = temporaryContext.getImageData(0, 0, width, height);
       const output = context.createImageData(width, height);
       for (let index = 0; index < blurred.data.length; index += 4) {
         const alpha = blurred.data[index + 3] / 255;
         if (!alpha) continue;
-        const color = d3.rgb(colorScale(alpha));
+        const color = d3.rgb(heatColor(alpha));
         output.data[index] = color.r;
         output.data[index + 1] = color.g;
         output.data[index + 2] = color.b;
@@ -247,8 +247,25 @@ export default function PharmIQHeatMap() {
       context.putImageData(output, 0, 0);
       return heatmapCanvas;
     },
-    [blurRadius, colorScale, departments, heatmapOpacity, heatmapVisible, maxSales],
+    [blurRadius, departments, heatmapOpacity, heatmapVisible, maxSales],
   );
+
+  // Built once per data or slider change, not on every pan or zoom.
+  const heatmap = useMemo(
+    () => (floorPlan ? generateHeatmap(floorPlan.width, floorPlan.height) : null),
+    [floorPlan, generateHeatmap],
+  );
+
+  // Refit the plan when the window or layout changes size.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(([entry]) => {
+      setStageSize(`${entry.contentRect.width}x${entry.contentRect.height}`);
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [floorPlan]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -258,8 +275,8 @@ export default function PharmIQHeatMap() {
     canvas.width = floorPlan.width;
     canvas.height = floorPlan.height;
     const bounds = container.getBoundingClientRect();
-    const availableWidth = Math.max(bounds.width, 280);
-    const availableHeight = Math.max(bounds.height, 360);
+    const availableWidth = Math.max(bounds.width, 240);
+    const availableHeight = Math.max(bounds.height, 240);
     const fit = Math.min(availableWidth / floorPlan.width, availableHeight / floorPlan.height);
     canvas.style.width = `${Math.max(1, floorPlan.width * fit)}px`;
     canvas.style.height = `${Math.max(1, floorPlan.height * fit)}px`;
@@ -268,7 +285,8 @@ export default function PharmIQHeatMap() {
     context.translate(pan.x, pan.y);
     context.scale(zoom, zoom);
     context.drawImage(floorPlan.image, 0, 0, floorPlan.width, floorPlan.height);
-    const heatmap = generateHeatmap(canvas.width, canvas.height);
+    // One screen pixel in image pixels, so labels and markers stay legible at any fit or zoom.
+    const unit = 1 / (zoom * fit);
     if (heatmap) {
       context.globalAlpha = heatmapOpacity;
       context.drawImage(heatmap, 0, 0);
@@ -280,23 +298,23 @@ export default function PharmIQHeatMap() {
         context.moveTo(department.vertices[0].x, department.vertices[0].y);
         department.vertices.slice(1).forEach((vertex) => context.lineTo(vertex.x, vertex.y));
         context.closePath();
-        context.strokeStyle = department.id === activeDepartment?.id ? "#0F766E" : "rgba(15, 23, 42, 0.65)";
-        context.lineWidth = (department.id === activeDepartment?.id ? 2 : 1) / zoom;
+        context.strokeStyle = department.id === activeDepartment?.id ? canvasColors.teal : canvasColors.boundary;
+        context.lineWidth = (department.id === activeDepartment?.id ? 2 : 1) * unit;
         context.stroke();
         const center = department.vertices.reduce((sum, vertex) => ({ x: sum.x + vertex.x, y: sum.y + vertex.y }), { x: 0, y: 0 });
         center.x /= department.vertices.length;
         center.y /= department.vertices.length;
         context.textAlign = "center";
-        context.font = `600 ${Math.max(10, 14 / zoom)}px Inter, sans-serif`;
-        context.lineWidth = 3 / zoom;
-        context.strokeStyle = "rgba(248, 250, 252, 0.9)";
-        context.fillStyle = "#0F172A";
+        context.font = `600 ${13 * unit}px ${canvasFont}`;
+        context.lineWidth = 3 * unit;
+        context.strokeStyle = canvasColors.halo;
+        context.fillStyle = canvasColors.ink;
         context.strokeText(department.name, center.x, center.y);
         context.fillText(department.name, center.x, center.y);
         if (salesData) {
           const label = `$${department.sales.toLocaleString()}`;
-          context.strokeText(label, center.x, center.y + 18 / zoom);
-          context.fillText(label, center.x, center.y + 18 / zoom);
+          context.strokeText(label, center.x, center.y + 16 * unit);
+          context.fillText(label, center.x, center.y + 16 * unit);
         }
       }
     }
@@ -305,24 +323,27 @@ export default function PharmIQHeatMap() {
         const selected = vertex.id === selectedVertexId;
         context.beginPath();
         if (selected) {
-          const size = 7 / zoom;
+          const size = 7 * unit;
           context.rect(vertex.x - size, vertex.y - size, size * 2, size * 2);
         } else {
-          context.arc(vertex.x, vertex.y, 5 / zoom, 0, Math.PI * 2);
+          context.arc(vertex.x, vertex.y, 5 * unit, 0, Math.PI * 2);
         }
-        context.fillStyle = selected ? "#0F766E" : "#D97706";
+        context.fillStyle = selected ? canvasColors.teal : canvasColors.surface;
         context.fill();
-        context.lineWidth = 2 / zoom;
-        context.strokeStyle = "#F8FAFC";
+        context.lineWidth = 2 * unit;
+        context.strokeStyle = selected ? canvasColors.surface : canvasColors.teal;
         context.stroke();
-        context.fillStyle = "#0F172A";
-        context.font = `700 ${12 / zoom}px Inter, sans-serif`;
+        context.fillStyle = canvasColors.ink;
+        context.font = `700 ${12 * unit}px ${canvasFont}`;
         context.textAlign = "center";
-        context.fillText(String(index + 1), vertex.x, vertex.y - 10 / zoom);
+        context.lineWidth = 3 * unit;
+        context.strokeStyle = canvasColors.halo;
+        context.strokeText(String(index + 1), vertex.x, vertex.y - 10 * unit);
+        context.fillText(String(index + 1), vertex.x, vertex.y - 10 * unit);
       });
     }
     context.restore();
-  }, [activeDepartment, departments, floorPlan, generateHeatmap, heatmapOpacity, pan, salesData, selectedVertexId, zoom]);
+  }, [activeDepartment, departments, floorPlan, fontsReady, heatmap, heatmapOpacity, pan, salesData, selectedVertexId, stageSize, zoom]);
 
   const canvasGeometry = (event) => {
     const canvas = canvasRef.current;
@@ -404,6 +425,17 @@ export default function PharmIQHeatMap() {
     setZoom(nextZoom);
   };
 
+  // React's onWheel is passive, so it cannot stop the page scrolling while zooming.
+  const wheelRef = useRef(handleWheel);
+  wheelRef.current = handleWheel;
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const onWheel = (event) => wheelRef.current(event);
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", onWheel);
+  }, [floorPlan]);
+
   const zoomBy = (direction) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -424,8 +456,8 @@ export default function PharmIQHeatMap() {
     <div className="app-shell">
       <header className="app-header">
         <div className="brand-lockup">
-          <img src="/pharmiq-logo-full.svg" alt="PharmIQ" />
-          <h1>Heat-Map Dashboard</h1>
+          <img src={logo} alt="PharmIQ" />
+          <h1>Store Floor Heatmap</h1>
         </div>
         <span className="brand-line">Infrastructure for Choice</span>
       </header>
@@ -551,29 +583,30 @@ export default function PharmIQHeatMap() {
             <label htmlFor="intensity">Data intensity: {Math.round(heatmapOpacity * 100)}%</label>
             <input id="intensity" type="range" min="10" max="100" value={heatmapOpacity * 100} onChange={(event) => setHeatmapOpacity(Number(event.target.value) / 100)} disabled={!salesData || !heatmapVisible} />
             {salesData && maxSales > 0 && heatmapVisible && (
-              <div className="legend" aria-label={`Performance legend from $0 to $${maxSales.toLocaleString()}`}>
-                <div className="legend-scale" />
+              <div className="legend" role="img" aria-label={`Performance legend from $0 to $${maxSales.toLocaleString()}`}>
+                <div className="legend-scale" style={{ background: legendGradient }} />
                 <div><span>$0</span><span>${Math.round(maxSales / 2).toLocaleString()}</span><span>${maxSales.toLocaleString()}</span></div>
               </div>
             )}
           </section>
         </aside>
 
-        <section className="canvas-region" aria-label="Floor plan mapping canvas" ref={containerRef}>
+        <section className="canvas-region" aria-label="Floor plan mapping canvas">
           {floorPlan ? (
             <>
-              <canvas
-                ref={canvasRef}
-                tabIndex="0"
-                aria-label={`${mode === "draw" ? "Draw" : "View"} floor plan. Use the coordinate editor for keyboard boundary editing.`}
-                className={`floor-canvas ${mode}`}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerCancel={clearPointer}
-                onLostPointerCapture={clearPointer}
-                onWheel={handleWheel}
-              />
+              <div className="canvas-stage" ref={containerRef}>
+                <canvas
+                  ref={canvasRef}
+                  tabIndex="0"
+                  aria-label={`${mode === "draw" ? "Draw" : "View"} floor plan. Use the coordinate editor for keyboard boundary editing.`}
+                  className={`floor-canvas ${mode}`}
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={clearPointer}
+                  onLostPointerCapture={clearPointer}
+                />
+              </div>
               <div className="zoom-controls" role="group" aria-label="Canvas zoom controls">
                 <button type="button" className="button secondary icon-button" aria-label="Zoom in" onClick={() => zoomBy(-1)}>+</button>
                 <output aria-label="Current zoom">{Math.round(zoom * 100)}%</output>

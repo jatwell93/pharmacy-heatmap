@@ -114,7 +114,7 @@ export default function CoordinateEditor({
   if (!department) {
     return (
       <section className="coordinate-editor empty-editor" aria-labelledby="coordinate-editor-title">
-        <h3 id="coordinate-editor-title">Boundary coordinates</h3>
+        <h2 id="coordinate-editor-title">Boundary coordinates</h2>
         <p>Select or create a profit center to edit its whole-pixel boundary.</p>
       </section>
     );
@@ -146,7 +146,7 @@ export default function CoordinateEditor({
     <section className="coordinate-editor" aria-labelledby="coordinate-editor-title">
       <div className="editor-heading">
         <div>
-          <h3 id="coordinate-editor-title">Boundary coordinates</h3>
+          <h2 id="coordinate-editor-title">Boundary coordinates</h2>
           <p>{imageWidth} × {imageHeight} intrinsic pixels</p>
         </div>
         {state.warningByDepartment[department.id] && (
@@ -236,7 +236,7 @@ export default function CoordinateEditor({
 
         {draft && !currentDeleteConfirm && (
           <div className="insertion-form" role="group" aria-label={`Insert after vertex ${department.vertices.findIndex((vertex) => vertex.id === draft.anchorId) + 1}`}>
-            <h4>Insert after selected vertex</h4>
+            <h3>Insert after selected vertex</h3>
             <div className="coordinate-fields">
               <label>
                 <span>X</span>
