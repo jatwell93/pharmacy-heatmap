@@ -1,4 +1,4 @@
-# PharmIQ Heat-Map Dashboard
+# PharmIQ Store Floor Heatmap
 
 A client-side floor-plan editor for mapping pharmacy profit centers and visualizing normalized sales intensity. The application keeps floor-plan images, workbooks, coordinates, drafts, and history in browser memory; it does not upload pharmacy data to a backend.
 
