@@ -11,6 +11,7 @@ import {
   getActiveDepartment,
 } from "./mapping/editor-state.js";
 import { decodeImage, parseSalesWorkbook, readFile } from "./mapping/files.js";
+import { countOf } from "./mapping/text.js";
 
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg"]);
 
@@ -64,7 +65,7 @@ export default function PharmIQHeatMap() {
       setMode("view");
       setShowDepartmentPicker(false);
       setFinishDecision(false);
-      setStatus({ tone: "success", message: `Floor plan ready: ${width} × ${height} pixels. Previous mapping was cleared.` });
+      setStatus({ tone: "success", message: `Floor plan ready: ${width} × ${height} pixels.${floorPlan ? " Previous mapping was cleared." : ""}` });
     } catch (error) {
       if (request !== imageRequestRef.current) return;
       setStatus({ tone: "error", message: `${error.message} The current plan was kept.` });
@@ -87,7 +88,7 @@ export default function PharmIQHeatMap() {
       setAvailableDepartments(Object.keys(salesByName).sort());
       setMaxSales(Math.max(0, ...Object.values(salesByName)));
       dispatch({ type: "UPDATE_SALES", salesByName });
-      setStatus({ tone: "success", message: `Sales data ready for ${Object.keys(salesByName).length} departments.` });
+      setStatus({ tone: "success", message: `Sales data ready for ${countOf(Object.keys(salesByName).length, "department")}.` });
     } catch (error) {
       if (request !== workbookRequestRef.current) return;
       setStatus({ tone: "error", message: `${error.message} Existing sales data was kept.` });
@@ -97,7 +98,7 @@ export default function PharmIQHeatMap() {
   const createDepartment = (name) => {
     const trimmed = name.trim();
     if (!trimmed || departments.some((department) => department.name === trimmed)) {
-      setStatus({ tone: "error", message: "Enter a unique profit center name." });
+      setStatus({ tone: "error", message: "Enter a unique profit centre name." });
       return false;
     }
     const id = createStableId("department");
@@ -107,7 +108,7 @@ export default function PharmIQHeatMap() {
     });
     setMode("draw");
     setShowDepartmentPicker(false);
-    setStatus({ tone: "info", message: `Mapping ${trimmed}. Add at least three whole-pixel vertices.` });
+    setStatus({ tone: "info", message: `Mapping ${trimmed}. Add at least three points.` });
     return true;
   };
 
@@ -121,12 +122,12 @@ export default function PharmIQHeatMap() {
   const completeFinish = () => {
     setMode("view");
     setFinishDecision(false);
-    setStatus({ tone: "success", message: `${activeDepartment.name} boundary saved with ${activeDepartment.vertices.length} vertices.` });
+    setStatus({ tone: "success", message: `${activeDepartment.name} area finished with ${countOf(activeDepartment.vertices.length, "point")}.` });
   };
 
   const requestFinish = () => {
     if (!activeDepartment || activeDepartment.vertices.length < 3) {
-      setStatus({ tone: "error", message: "Add at least three vertices before finishing this area." });
+      setStatus({ tone: "error", message: "Add at least three points before finishing this area." });
       return;
     }
     if (hasDraft) {
@@ -141,7 +142,7 @@ export default function PharmIQHeatMap() {
     const vertexIndex = activeDepartment.vertices.findIndex((vertex) => vertex.id === vertexId);
     setRevealVertexId(null);
     requestAnimationFrame(() => setRevealVertexId(vertexId));
-    setSelectionAnnouncement(`Selected vertex ${vertexIndex + 1} in ${activeDepartment.name}.`);
+    setSelectionAnnouncement(`Selected point ${vertexIndex + 1} in ${activeDepartment.name}.`);
   };
 
   return (
@@ -155,24 +156,25 @@ export default function PharmIQHeatMap() {
       </header>
 
       <main className="workspace">
-        <aside className="control-panel" aria-label="Heat-map controls">
+        <aside className="control-panel" aria-label="Heatmap controls">
           <section className="setup-intro">
             <h2>Map pharmacy performance</h2>
-            <p>Connect a floor plan and sales workbook, then define each profit center on the plan or by whole-pixel coordinates.</p>
+            <p>Add your floor plan and sales workbook, then outline each profit centre on the plan or type its coordinates. Your files stay in this browser, and reloading the page clears your work.</p>
           </section>
 
           <div className={`status-message ${status.tone}`} role="status" aria-live="polite">{status.message}</div>
 
           <section className="input-section" aria-labelledby="inputs-title">
-            <h2 id="inputs-title">Operational inputs</h2>
+            <h2 id="inputs-title">Your files</h2>
             <label className="file-field" htmlFor="imageUpload">
               <span>Floor plan (PNG or JPEG)</span>
               <input id="imageUpload" type="file" accept="image/png,image/jpeg" onChange={handleImageUpload} />
             </label>
             <label className="file-field" htmlFor="excelUpload">
-              <span>Sales intelligence (XLSX)</span>
-              <input id="excelUpload" type="file" accept=".xlsx,.xls" onChange={handleWorkbookUpload} disabled={!floorPlan} />
-              <small>Department names in column A; normalized sales in column C.</small>
+              <span>Sales data (XLSX or XLS)</span>
+              {/* Remounted per floor plan: a new plan drops the sales data, so the old file name must go too. */}
+              <input key={floorPlan?.id ?? 0} id="excelUpload" type="file" accept=".xlsx,.xls" onChange={handleWorkbookUpload} disabled={!floorPlan} />
+              <small>First worksheet: a header row, then department names in column A and sales in column C.</small>
             </label>
           </section>
 
@@ -239,7 +241,7 @@ export default function PharmIQHeatMap() {
           ) : (
             <div className="canvas-empty">
               <h2>Floor plan workspace</h2>
-              <p>Upload a PNG or JPEG floor plan to begin mapping profit centers.</p>
+              <p>Upload a PNG or JPEG floor plan to begin mapping profit centres.</p>
             </div>
           )}
         </section>

@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { countOf } from "../mapping/text.js";
 
 function DepartmentPicker({ unmapped, salesData, name, onNameChange, onCreate, onCancel }) {
   return (
     <div className="department-picker">
-      <h3>Choose a profit center</h3>
+      <h3>Choose a profit centre</h3>
       {unmapped.length ? (
         <div className="department-options">
           {unmapped.map((option) => (
@@ -14,7 +15,7 @@ function DepartmentPicker({ unmapped, salesData, name, onNameChange, onCreate, o
         </div>
       ) : <p>{salesData ? "All workbook departments are mapped." : "Upload sales data or enter a name below."}</p>}
       <div className="manual-department">
-        <label htmlFor="new-department">New profit center name</label>
+        <label htmlFor="new-department">New profit centre name</label>
         <div>
           <input id="new-department" value={name} onChange={(event) => onNameChange(event.target.value)} />
           <button type="button" className="button primary" onClick={() => onCreate(name)} disabled={!name.trim()}>Add</button>
@@ -28,27 +29,27 @@ function DepartmentPicker({ unmapped, salesData, name, onNameChange, onCreate, o
 function MappingSession({ department, hasDraft, onFinish, onClear, onPause }) {
   return (
     <div className="mapping-session">
-      <p><strong>Mapping {department.name}</strong><br />{department.vertices.length} committed vertices; at least 3 required.</p>
+      <p><strong>Mapping {department.name}</strong><br />{countOf(department.vertices.length, "point")}; at least 3 needed.</p>
       <div className="button-row">
-        <button type="button" className="button primary" onClick={onFinish}>Finish Area</button>
+        <button type="button" className="button primary" onClick={onFinish}>Finish area</button>
         <button
           type="button"
           className="button secondary"
           disabled={!department.vertices.length || hasDraft}
-          title={hasDraft ? "Resolve the insertion draft before clearing points." : undefined}
+          title={hasDraft ? "Insert or cancel the draft point before clearing." : undefined}
           onClick={onClear}
-        >Clear Points</button>
+        >Clear points</button>
         <button type="button" className="button secondary" onClick={onPause}>Pause mapping</button>
       </div>
     </div>
   );
 }
 
-function DepartmentList({ departments, activeId, drawing, onEdit, onDelete }) {
+function DepartmentList({ departments, activeId, drawing, showSales, onEdit, onDelete }) {
   const [deleteId, setDeleteId] = useState(null);
 
   if (departments.length === 0) {
-    return <div className="department-list"><p className="empty-state">No profit centers mapped yet.</p></div>;
+    return <div className="department-list"><p className="empty-state">No profit centres yet. Upload a floor plan, then add one.</p></div>;
   }
 
   return (
@@ -57,17 +58,17 @@ function DepartmentList({ departments, activeId, drawing, onEdit, onDelete }) {
         <article className={`department-item${department.id === activeId ? " active" : ""}`} key={department.id}>
           <div>
             <h3>{department.name}</h3>
-            <p>{department.vertices.length} vertices · ${department.sales.toLocaleString()}</p>
+            <p>{countOf(department.vertices.length, "point")}{showSales && ` · $${department.sales.toLocaleString()}`}</p>
           </div>
           {deleteId === department.id ? (
             <div className="inline-delete">
-              <span>Delete this center?</span>
+              <span>Delete this centre?</span>
               <button type="button" className="button danger" onClick={() => { onDelete(department.id); setDeleteId(null); }}>Delete</button>
               <button type="button" className="button secondary" onClick={() => setDeleteId(null)}>Cancel</button>
             </div>
           ) : (
             <div className="item-actions">
-              <button type="button" className="button secondary" onClick={() => onEdit(department.id)} disabled={drawing && department.id !== activeId}>Edit Area</button>
+              <button type="button" className="button secondary" onClick={() => onEdit(department.id)} disabled={drawing && department.id !== activeId}>Edit area</button>
               <button type="button" className="button danger-quiet" onClick={() => setDeleteId(department.id)} disabled={drawing}>Delete</button>
             </div>
           )}
@@ -106,7 +107,7 @@ export default function ProfitCenters({
   return (
     <section className="mapping-section" aria-labelledby="mapping-title">
       <div className="section-heading-row">
-        <h2 id="mapping-title">Profit centers</h2>
+        <h2 id="mapping-title">Profit centres</h2>
         <span className="count-badge">{departments.length}</span>
       </div>
       <button
@@ -114,7 +115,7 @@ export default function ProfitCenters({
         className="button primary full-width"
         disabled={!canAdd || drawing}
         onClick={onOpenPicker}
-      >Add profit center</button>
+      >Add profit centre</button>
 
       {pickerOpen && (
         <DepartmentPicker
@@ -131,7 +132,7 @@ export default function ProfitCenters({
         <MappingSession department={activeDepartment} hasDraft={hasDraft} onFinish={onFinish} onClear={onClear} onPause={onPause} />
       )}
 
-      <DepartmentList departments={departments} activeId={activeDepartment?.id} drawing={drawing} onEdit={onEdit} onDelete={onDelete} />
+      <DepartmentList departments={departments} activeId={activeDepartment?.id} drawing={drawing} showSales={Boolean(salesData)} onEdit={onEdit} onDelete={onDelete} />
     </section>
   );
 }

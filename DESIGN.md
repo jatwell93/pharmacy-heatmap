@@ -131,7 +131,7 @@ All three share one palette and one type stack.
 <!-- app:start -->
 **Register:** owner product UI. Light only.
 
-**Core jobs:** help owners and managers see sales patterns when weighing up floor plan changes. They load a floor plan and a sales workbook, outline profit centers and read sales intensity on the plan.
+**Core jobs:** help owners and managers see sales patterns when weighing up floor plan changes. They load a floor plan and a sales workbook, outline profit centres and read sales intensity on the plan.
 
 **Layout:** one screen with no navigation. A header, then a control panel (360 to 430px) beside the canvas. At 820px and below they stack, controls first. Checked widths: 1280px, 390px and 320px.
 
@@ -140,7 +140,7 @@ All three share one palette and one type stack.
 - Floor-plan canvas: pan, zoom and pointer drawing, with numbered vertices. The selected vertex differs by shape as well as colour.
 - Heatmap and legend: sales intensity from no sales to top performer.
 - Boundary coordinate editor: keyboard alternative to drawing, with whole-pixel X and Y fields, reorder, insert, delete and undo.
-- Profit center picker and list, status message, inline confirmations (no dialogs), zoom toolbar.
+- Profit centre picker and list, status message, inline confirmations (no dialogs), zoom toolbar.
 
 **Behaviour to keep:** uploaded data never leaves the browser; every drawing action has a keyboard equivalent; targets are at least 44px at every width.
 
